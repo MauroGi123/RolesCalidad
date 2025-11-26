@@ -261,7 +261,7 @@ export default function GameClient() {
                         })}
                       >
                         <CardContent className="p-4">
-                          <p>{role.qualityContribution}</p>
+                          <p>{role.description}</p>
                         </CardContent>
                       </Card>
                     </div>
@@ -298,7 +298,7 @@ export default function GameClient() {
             {currentRoundRoles.map(role => {
               const matchedContributionId = selections[role.id];
               const isCorrect = role.id === matchedContributionId;
-              const contributionText = gameData.find(d => d.id === matchedContributionId)?.qualityContribution;
+              const contributionText = gameData.find(d => d.id === matchedContributionId)?.description;
               
               return (
                 <div key={role.id} className={`p-4 rounded-lg flex items-center gap-4 ${isCorrect ? 'bg-green-100 dark:bg-green-900/30' : 'bg-red-100 dark:bg-red-900/30'}`}>
@@ -307,7 +307,7 @@ export default function GameClient() {
                     <p className="font-bold">{role.name}</p>
                     <p className="text-sm">{contributionText || "No seleccionado"}</p>
                     {!isCorrect && matchedContributionId && (
-                       <p className="text-xs text-green-700 dark:text-green-400 mt-1">Correcto: {gameData.find(d => d.id === role.id)?.qualityContribution}</p>
+                       <p className="text-xs text-green-700 dark:text-green-400 mt-1">Correcto: {gameData.find(d => d.id === role.id)?.description}</p>
                     )}
                   </div>
                 </div>
@@ -361,5 +361,3 @@ export default function GameClient() {
 
   return null;
 }
-
-    
