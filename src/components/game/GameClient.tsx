@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import Image from "next/image";
 import { CheckCircle, XCircle, Trophy, PartyPopper } from "lucide-react";
 import { placeholderImages } from "@/lib/placeholder-images";
+import { cn } from "@/lib/utils";
 
 // Helper to shuffle array
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -50,9 +51,20 @@ export default function GameClient() {
     resolver: zodResolver(formSchema),
     defaultValues: { name: "", surname: "" },
   });
+  
+  const svgRef = useRef<SVGSVGElement>(null);
+  const gameAreaRef = useRef<HTMLDivElement>(null);
+  const roleRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const contributionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
     setIsMounted(true);
+    const handleResize = () => {
+        // This forces a re-render to update SVG lines
+        setScore(s => s); 
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const startNewGame = (userData: UserInfo) => {
@@ -92,31 +104,30 @@ export default function GameClient() {
   }, [currentRoundRoles]);
 
   const handleSelectRole = (roleId: string) => {
-    if (Object.values(selections).includes(roleId)) return;
-    if (selections[roleId]) { // unselect
-        const newSelections = {...selections};
-        delete newSelections[roleId];
-        setSelections(newSelections);
-        setSelectedRole(null);
-        return;
-    }
-
-    if (selectedRole) {
-      // This case should not happen with current UI logic but as a safeguard
-      setSelectedRole(roleId);
+    if (selectedRole === roleId) {
+      setSelectedRole(null);
     } else {
       setSelectedRole(roleId);
     }
   };
 
-  const handleSelectContribution = (roleId: string) => {
+  const handleSelectContribution = (contributionId: string) => {
     if (!selectedRole) return;
-    if (Object.values(selections).includes(roleId)) return;
 
-    setSelections(prev => ({ ...prev, [selectedRole]: roleId }));
+    setSelections(prev => {
+        const newSelections = {...prev};
+        // If another role was pointing to this contribution, un-map it
+        Object.keys(newSelections).forEach(key => {
+            if (newSelections[key] === contributionId) {
+                newSelections[key] = null;
+            }
+        });
+        newSelections[selectedRole] = contributionId;
+        return newSelections;
+    });
     setSelectedRole(null);
   };
-
+  
   const checkAnswers = () => {
     let roundScore = 0;
     Object.entries(selections).forEach(([roleId, contributionId]) => {
@@ -127,6 +138,26 @@ export default function GameClient() {
     setScore(prev => prev + roundScore);
     setGameState("round-over");
   };
+  
+  const getLineCoordinates = useCallback((roleId: string, contributionId: string) => {
+    if (!gameAreaRef.current) return null;
+    const gameAreaRect = gameAreaRef.current.getBoundingClientRect();
+    const roleEl = roleRefs.current[roleId];
+    const contributionEl = contributionRefs.current[contributionId];
+
+    if (!roleEl || !contributionEl) return null;
+
+    const roleRect = roleEl.getBoundingClientRect();
+    const contributionRect = contributionEl.getBoundingClientRect();
+    
+    return {
+        x1: roleRect.right - gameAreaRect.left,
+        y1: roleRect.top + roleRect.height / 2 - gameAreaRect.top,
+        x2: contributionRect.left - gameAreaRect.left,
+        y2: contributionRect.top + contributionRect.height / 2 - gameAreaRect.top,
+    };
+  }, []);
+
 
   const nextRound = () => {
     if (currentRound < ROUNDS - 1) {
@@ -135,12 +166,12 @@ export default function GameClient() {
       setSelectedRole(null);
       setGameState("playing");
     } else {
+        const finalScore = score;
         setGameState("game-over");
         if(user) {
             const resultsStr = localStorage.getItem("calidad_match_results");
             const results: GameResult[] = resultsStr ? JSON.parse(resultsStr) : [];
-            const finalScore = score; // capture score before it updates
-            const newResult: GameResult = {
+             const newResult: GameResult = {
                 name: user.name,
                 surname: user.surname,
                 score: finalScore,
@@ -197,46 +228,64 @@ export default function GameClient() {
             <h1 className="text-3xl font-bold font-headline">Ronda {currentRound + 1} de {ROUNDS}</h1>
             <p className="text-muted-foreground">Puntaje actual: {score}</p>
         </div>
-        <div className="grid md:grid-cols-2 gap-8 items-start">
-          {/* Roles Column */}
-          <div className="space-y-4">
-            <h2 className="text-2xl font-semibold text-center font-headline">Roles y Puestos</h2>
-            {currentRoundRoles.map(role => {
-              const placeholder = placeholderImages.find(p => p.id === role.imagePlaceholderId);
-              return (
-              <Card 
-                key={role.id} 
-                onClick={() => handleSelectRole(role.id)}
-                className={`cursor-pointer transition-all ${selectedRole === role.id ? 'ring-2 ring-primary scale-105' : ''} ${selections[role.id] ? 'ring-2 ring-accent' : ''}`}
-              >
-                <CardContent className="p-4 flex gap-4 items-center">
-                  {placeholder && <Image src={placeholder.imageUrl} alt={role.name} width={80} height={80} className="rounded-md" data-ai-hint={placeholder.imageHint} />}
-                  <div>
-                    <h3 className="font-bold">{role.name}</h3>
-                    <p className="text-sm text-muted-foreground">{role.description}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            )})}
-          </div>
-          {/* Contributions Column */}
-          <div className="space-y-4">
-            <h2 className="text-2xl font-semibold text-center font-headline">Aportes a la Calidad</h2>
-            {shuffledContributions.map(role => (
-              <Card 
-                key={role.id}
-                onClick={() => handleSelectContribution(role.id)}
-                className={`cursor-pointer transition-all h-full flex items-center ${Object.values(selections).includes(role.id) ? 'ring-2 ring-accent' : ''}`}
-              >
-                <CardContent className="p-4">
-                  <p>{role.qualityContribution}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+        <div ref={gameAreaRef} className="relative">
+             <div className="grid md:grid-cols-2 gap-8 items-start">
+                {/* Roles Column */}
+                <div className="space-y-4">
+                    <h2 className="text-2xl font-semibold text-center font-headline">Roles y Puestos</h2>
+                    {currentRoundRoles.map((role, index) => {
+                    const placeholder = placeholderImages.find(p => p.id === role.imagePlaceholderId);
+                    return (
+                    <div key={role.id} ref={el => roleRefs.current[role.id] = el}>
+                      <Card 
+                        onClick={() => handleSelectRole(role.id)}
+                        className={cn('cursor-pointer transition-all h-full flex items-center', {
+                            'ring-2 ring-primary scale-105 shadow-lg': selectedRole === role.id,
+                            'ring-2 ring-accent': selections[role.id],
+                        })}
+                      >
+                        <CardContent className="p-4 flex gap-4 items-center">
+                          {placeholder && <Image src={placeholder.imageUrl} alt={role.name} width={80} height={80} className="rounded-md" data-ai-hint={placeholder.imageHint} />}
+                          <div>
+                            <h3 className="font-bold">{role.name}</h3>
+                            <p className="text-sm text-muted-foreground">{role.description}</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+                    )})}
+                </div>
+                {/* Contributions Column */}
+                <div className="space-y-4">
+                    <h2 className="text-2xl font-semibold text-center font-headline">Aportes a la Calidad</h2>
+                    {shuffledContributions.map((role, index) => (
+                    <div key={role.id} ref={el => contributionRefs.current[role.id] = el}>
+                      <Card 
+                        onClick={() => handleSelectContribution(role.id)}
+                        className={cn('cursor-pointer transition-all h-full flex items-center', {
+                            'ring-2 ring-accent': Object.values(selections).includes(role.id),
+                            'hover:bg-accent/50': selectedRole
+                        })}
+                      >
+                        <CardContent className="p-4">
+                        <p>{role.qualityContribution}</p>
+                        </CardContent>
+                      </Card>
+                    </div>
+                    ))}
+                </div>
+             </div>
+             <svg ref={svgRef} className="absolute top-0 left-0 w-full h-full pointer-events-none">
+                {Object.entries(selections).map(([roleId, contributionId]) => {
+                    if (!contributionId) return null;
+                    const coords = getLineCoordinates(roleId, contributionId);
+                    if (!coords) return null;
+                    return <line key={`${roleId}-${contributionId}`} {...coords} strokeWidth="3" className="stroke-accent" />;
+                })}
+            </svg>
         </div>
         <div className="text-center">
-          <Button onClick={checkAnswers} disabled={Object.keys(selections).length < ROLES_PER_ROUND} size="lg">
+          <Button onClick={checkAnswers} disabled={Object.values(selections).filter(v => v !== null).length < ROLES_PER_ROUND} size="lg">
             Verificar Respuestas
           </Button>
         </div>
@@ -264,6 +313,9 @@ export default function GameClient() {
                   <div>
                     <p className="font-bold">{role.name}</p>
                     <p className="text-sm">{contributionText || "No seleccionado"}</p>
+                    {!isCorrect && matchedContributionId && (
+                       <p className="text-xs text-green-700 dark:text-green-400 mt-1">Correcto: {gameData.find(d => d.id === role.id)?.qualityContribution}</p>
+                    )}
                   </div>
                 </div>
               );
@@ -301,7 +353,10 @@ export default function GameClient() {
                         <p className="text-lg">Tu puntaje final es:</p>
                         <p className="text-5xl font-bold text-primary">{score} <span className="text-2xl text-muted-foreground">/ {maxScore}</span></p>
                     </div>
-                    <Button onClick={() => setGameState('userInfo')} size="lg" className="w-full">
+                    <Button onClick={() => {
+                        form.reset();
+                        setGameState('userInfo');
+                    }} size="lg" className="w-full">
                         <PartyPopper className="mr-2 h-5 w-5"/>
                         Jugar de Nuevo
                     </Button>
