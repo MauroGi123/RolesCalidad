@@ -59,7 +59,8 @@ export default function AdminDashboard() {
 
   const sortedResults = [...results].sort((a, b) => {
     if (!sortConfig) {
-      return b.score - a.score; // Default sort by score desc
+      // Default sort by timestamp desc
+      return b.timestamp - a.timestamp;
     }
     if (a[sortConfig.key] < b[sortConfig.key]) {
       return sortConfig.direction === "asc" ? -1 : 1;
