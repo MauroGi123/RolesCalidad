@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
@@ -12,9 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import Image from "next/image";
 import { CheckCircle, XCircle, Trophy, PartyPopper } from "lucide-react";
-import { placeholderImages } from "@/lib/placeholder-images";
 import { cn } from "@/lib/utils";
 
 // Helper to shuffle array
@@ -233,42 +232,36 @@ export default function GameClient() {
                 {/* Roles Column */}
                 <div className="space-y-4">
                     <h2 className="text-2xl font-semibold text-center font-headline">Roles y Puestos</h2>
-                    {currentRoundRoles.map((role, index) => {
-                    const placeholder = placeholderImages.find(p => p.id === role.imagePlaceholderId);
-                    return (
+                    {currentRoundRoles.map((role) => (
                     <div key={role.id} ref={el => roleRefs.current[role.id] = el}>
                       <Card 
                         onClick={() => handleSelectRole(role.id)}
-                        className={cn('cursor-pointer transition-all h-full flex items-center', {
+                        className={cn('cursor-pointer transition-all flex items-center min-h-[8rem]', {
                             'ring-2 ring-primary scale-105 shadow-lg': selectedRole === role.id,
                             'ring-2 ring-accent': selections[role.id],
                         })}
                       >
-                        <CardContent className="p-4 flex gap-4 items-center">
-                          {placeholder && <Image src={placeholder.imageUrl} alt={role.name} width={80} height={80} className="rounded-md" data-ai-hint={placeholder.imageHint} />}
-                          <div>
-                            <h3 className="font-bold">{role.name}</h3>
-                            <p className="text-sm text-muted-foreground">{role.description}</p>
-                          </div>
+                        <CardContent className="p-4">
+                          <h3 className="font-bold text-center w-full">{role.name}</h3>
                         </CardContent>
                       </Card>
                     </div>
-                    )})}
+                    ))}
                 </div>
                 {/* Contributions Column */}
                 <div className="space-y-4">
                     <h2 className="text-2xl font-semibold text-center font-headline">Aportes a la Calidad</h2>
-                    {shuffledContributions.map((role, index) => (
+                    {shuffledContributions.map((role) => (
                     <div key={role.id} ref={el => contributionRefs.current[role.id] = el}>
                       <Card 
                         onClick={() => handleSelectContribution(role.id)}
-                        className={cn('cursor-pointer transition-all h-full flex items-center', {
+                        className={cn('cursor-pointer transition-all flex items-center min-h-[8rem]', {
                             'ring-2 ring-accent': Object.values(selections).includes(role.id),
                             'hover:bg-accent/50': selectedRole
                         })}
                       >
                         <CardContent className="p-4">
-                        <p>{role.qualityContribution}</p>
+                          <p>{role.qualityContribution}</p>
                         </CardContent>
                       </Card>
                     </div>
@@ -368,3 +361,5 @@ export default function GameClient() {
 
   return null;
 }
+
+    
