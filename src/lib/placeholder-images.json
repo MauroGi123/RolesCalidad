@@ -1,3 +1,160 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "1",
+      "description": "Operador de picking",
+      "imageUrl": "https://images.unsplash.com/photo-1565954786194-d22abeaac3ae?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxmYWN0b3J5JTIwd29ya2VyfGVufDB8fHx8MTc2NDE5NTg5N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "factory worker"
+    },
+    {
+      "id": "2",
+      "description": "Reclasificador de LEAF",
+      "imageUrl": "https://images.unsplash.com/photo-1624957485560-47747511b32f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxxdWFsaXR5JTIwY29udHJvbHxlbnwwfHx8fDE3NjQxNDIxOTR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "quality control"
+    },
+    {
+      "id": "3",
+      "description": "Líder de Mesa",
+      "imageUrl": "https://images.unsplash.com/photo-1499540633125-484965b60031?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHx0ZWFtJTIwbGVhZGVyfGVufDB8fHx8MTc2NDE5NjA1Mnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "team leader"
+    },
+    {
+      "id": "4",
+      "description": "Auxiliar de mesa",
+      "imageUrl": "https://images.unsplash.com/photo-1753354868590-81ed82047c4f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxhc3Npc3RhbnQlMjB3b3JrZXJ8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "assistant worker"
+    },
+    {
+      "id": "5",
+      "description": "Ticketero",
+      "imageUrl": "https://images.unsplash.com/photo-1661069387738-f959149d8888?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxzY2FubmluZyUyMGJhcmNvZGV8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "scanning barcode"
+    },
+    {
+      "id": "6",
+      "description": "Zorrero",
+      "imageUrl": "https://images.unsplash.com/photo-1763665814842-f2526387dfb4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxsb2dpc3RpY3MlMjB3b3JrZXJ8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "logistics worker"
+    },
+    {
+      "id": "7",
+      "description": "Operador de setout",
+      "imageUrl": "https://images.unsplash.com/photo-1730584474428-83f3cfc20a73?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtYWNoaW5lJTIwb3BlcmF0b3J8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "machine operator"
+    },
+    {
+      "id": "8",
+      "description": "Operador de corte de hilos",
+      "imageUrl": "https://images.unsplash.com/photo-1496247749665-49cf5b1022e9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxpbmR1c3RyaWFsJTIwbWFjaGluZXxlbnwwfHx8fDE3NjQxNDIzMTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "industrial machine"
+    },
+    {
+      "id": "9",
+      "description": "Operador relevo",
+      "imageUrl": "https://images.unsplash.com/photo-1652211955967-99c892925469?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxmYWN0b3J5JTIwd29ya2VyfGVufDB8fHx8MTc2NDE5NTg5N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "factory worker"
+    },
+    {
+      "id": "10",
+      "description": "Armador de caja de lámina",
+      "imageUrl": "https://images.unsplash.com/photo-1716193348749-0be58bc06ad8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxwYWNrYWdpbmclMjBib3hlc3xlbnwwfHx8fDE3NjQxOTYwNTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "packaging boxes"
+    },
+    {
+      "id": "11",
+      "description": "Operador de Prensa Fishburne",
+      "imageUrl": "https://images.unsplash.com/photo-1761519609252-3b868e540398?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxpbmR1c3RyaWFsJTIwcHJlc3N8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "industrial press"
+    },
+    {
+      "id": "12",
+      "description": "Rotulador",
+      "imageUrl": "https://images.unsplash.com/photo-1612092554096-107746384543?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxsYWJlbGluZyUyMHByb2R1Y3R8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "labeling product"
+    },
+    {
+      "id": "13",
+      "description": "Auxiliar de secado",
+      "imageUrl": "https://images.unsplash.com/photo-1677666923839-b99aff80a827?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxkcnlpbmclMjBtYWNoaW5lfGVufDB8fHx8MTc2NDE5NjA1Mnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "drying machine"
+    },
+    {
+      "id": "14",
+      "description": "Ayudante de secado",
+      "imageUrl": "https://images.unsplash.com/photo-1764037047032-f9994809a51d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxpbmR1c3RyaWFsJTIwYXNzaXN0YW50fGVufDB8fHx8MTc2NDE5NjA1Mnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "industrial assistant"
+    },
+    {
+      "id": "15",
+      "description": "Operador de Acondicionado",
+      "imageUrl": "https://images.unsplash.com/photo-1710083521061-c1b1701c5d95?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxjbGltYXRlJTIwY29udHJvbHxlbnwwfHx8fDE3NjQxOTYwNTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "climate control"
+    },
+    {
+      "id": "16",
+      "description": "Líder de Despalillado",
+      "imageUrl": "https://images.unsplash.com/photo-1740914994162-0b2a49280aeb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cHJvY2VzcyUyMHN1cGVydmlzb3J8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "process supervisor"
+    },
+    {
+      "id": "17",
+      "description": "Operario atención zarandas",
+      "imageUrl": "https://images.unsplash.com/photo-1758271613743-748b409c196b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzaWZ0aW5nJTIwbWFjaGluZXxlbnwwfHx8fDE3NjQxOTYwNTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "sifting machine"
+    },
+    {
+      "id": "18",
+      "description": "Operador de HR",
+      "imageUrl": "https://images.unsplash.com/photo-1709662074625-b646cd95c0d3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxsYWIlMjBlcXVpcG1lbnR8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "lab equipment"
+    },
+    {
+      "id": "19",
+      "description": "Operador de estufa",
+      "imageUrl": "https://images.unsplash.com/photo-1600877326351-99de77343ce2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxpbmR1c3RyaWFsJTIwb3ZlbnxlbnwwfHx8fDE3NjQxOTYwNTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "industrial oven"
+    },
+    {
+      "id": "20",
+      "description": "Operador de Zaranda QA",
+      "imageUrl": "https://images.unsplash.com/photo-1752937285396-df7c206f47f1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxxdWFsaXR5JTIwYW5hbHlzaXN8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "quality analysis"
+    },
+    {
+      "id": "21",
+      "description": "Analista de mejora de Proceso",
+      "imageUrl": "https://images.unsplash.com/photo-1763718528755-4bca23f82ac3?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwcm9jZXNzJTIwYW5hbHlzdHxlbnwwfHx8fDE3NjQxOTYwNTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "process analyst"
+    },
+    {
+      "id": "22",
+      "description": "Técnico Químico",
+      "imageUrl": "https://images.unsplash.com/photo-1575467678971-7cd5c2937dc6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bGFiJTIwdGVjaG5pY2lhbnxlbnwwfHx8fDE3NjQxOTYwNTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "lab technician"
+    },
+    {
+      "id": "23",
+      "description": "Líder de DTE",
+      "imageUrl": "https://images.unsplash.com/photo-1747854690996-b2f7086d37c5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGFja2FnaW5nJTIwc3VwZXJ2aXNvcnxlbnwwfHx8fDE3NjQxOTYwNTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "packaging supervisor"
+    },
+    {
+      "id": "24",
+      "description": "Conductor de autoelevadores",
+      "imageUrl": "https://images.unsplash.com/photo-1576669801820-a9ab287ac2d1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxmb3JrbGlmdCUyMGRyaXZlcnxlbnwwfHx8fDE3NjQxOTYwNTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "forklift driver"
+    },
+    {
+      "id": "25",
+      "description": "Líder de DTV",
+      "imageUrl": "https://images.unsplash.com/photo-1740914994154-c3273e113336?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHx3YXJlaG91c2UlMjBtYW5hZ2VyfGVufDB8fHx8MTc2NDEyOTM0MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "warehouse manager"
+    },
+    {
+      "id": "26",
+      "description": "Auxiliar de DTV",
+      "imageUrl": "https://images.unsplash.com/photo-1563719544831-013c7afe52f6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHx3YXJlaG91c2UlMjBhc3Npc3RhbnR8ZW58MHx8fHwxNzY0MTk2MDUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "warehouse assistant"
+    }
+  ]
 }
