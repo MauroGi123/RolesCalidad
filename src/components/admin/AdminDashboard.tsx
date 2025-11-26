@@ -4,121 +4,240 @@ import { useState, useEffect } from "react";
 import type { GameResult } from "@/lib/types";
 import { downloadCsv } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Download, ArrowUpDown } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Download, ArrowUpDown, Trash2, ShieldX } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type SortKey = "name" | "surname" | "score" | "timestamp";
 type SortDirection = "asc" | "desc";
 
 export default function AdminDashboard() {
   const [results, setResults] = useState<GameResult[]>([]);
-  const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: SortDirection } | null>(null);
+  const [sortConfig, setSortConfig] = useState<{
+    key: SortKey;
+    direction: SortDirection;
+  } | null>(null);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
+    loadResults();
+  }, []);
+
+  const loadResults = () => {
     const storedResults = localStorage.getItem("calidad_match_results");
     if (storedResults) {
       setResults(JSON.parse(storedResults));
+    } else {
+      setResults([]);
     }
-  }, []);
+  };
 
   const sortedResults = [...results].sort((a, b) => {
     if (!sortConfig) {
       return b.score - a.score; // Default sort by score desc
     }
     if (a[sortConfig.key] < b[sortConfig.key]) {
-      return sortConfig.direction === 'asc' ? -1 : 1;
+      return sortConfig.direction === "asc" ? -1 : 1;
     }
     if (a[sortConfig.key] > b[sortConfig.key]) {
-      return sortConfig.direction === 'asc' ? 1 : -1;
+      return sortConfig.direction === "asc" ? 1 : -1;
     }
     return 0;
   });
 
   const requestSort = (key: SortKey) => {
-    let direction: SortDirection = 'asc';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
+    let direction: SortDirection = "asc";
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === "asc") {
+      direction = "desc";
     }
     setSortConfig({ key, direction });
   };
 
   const handleDownload = () => {
     if (results.length === 0) return;
-    const dataToExport = sortedResults.map(r => ({
+    const dataToExport = sortedResults.map((r) => ({
       nombre: r.name,
       apellido: r.surname,
       calificacion: r.score,
       fecha: new Date(r.timestamp).toLocaleDateString("es-ES"),
       hora: new Date(r.timestamp).toLocaleTimeString("es-ES"),
     }));
-    downloadCsv(dataToExport, "resultados_calidad_match.csv");
+    downloadCsv(dataToExport, "resultados_qweek_calidad.csv");
+  };
+
+  const handleDeleteOne = (timestamp: number) => {
+    const newResults = results.filter((r) => r.timestamp !== timestamp);
+    localStorage.setItem("calidad_match_results", JSON.stringify(newResults));
+    setResults(newResults);
+  };
+  
+  const handleDeleteAll = () => {
+    localStorage.removeItem("calidad_match_results");
+    localStorage.removeItem("calidad_match_players");
+    setResults([]);
   };
 
   const getSortIcon = (key: SortKey) => {
     if (!sortConfig || sortConfig.key !== key) {
-        return <ArrowUpDown className="ml-2 h-4 w-4 opacity-30" />;
+      return <ArrowUpDown className="ml-2 h-4 w-4 opacity-30" />;
     }
-    return sortConfig.direction === 'asc' ? '🔼' : '🔽';
-  }
-
+    return sortConfig.direction === "asc" ? "🔼" : "🔽";
+  };
 
   if (!isMounted) {
-    return <div className="flex justify-center items-center h-full"><p>Cargando resultados...</p></div>;
+    return (
+      <div className="flex justify-center items-center h-full">
+        <p>Cargando resultados...</p>
+      </div>
+    );
   }
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
-            <CardTitle className="text-2xl font-headline">Panel de Administración</CardTitle>
-            <CardDescription>Resultados de los participantes.</CardDescription>
+          <CardTitle className="text-2xl font-headline">
+            Panel de Administración
+          </CardTitle>
+          <CardDescription>Resultados de los participantes.</CardDescription>
         </div>
-        <Button onClick={handleDownload} disabled={results.length === 0}>
-          <Download className="mr-2 h-4 w-4" />
-          Descargar Excel (CSV)
-        </Button>
+        <div className="flex gap-2">
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="destructive" disabled={results.length === 0}>
+                        <ShieldX className="mr-2 h-4 w-4" />
+                        Borrar Todo
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Esta acción no se puede deshacer. Se eliminarán permanentemente todos los resultados y el registro de jugadores.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteAll}>Continuar</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <Button onClick={handleDownload} disabled={results.length === 0}>
+                <Download className="mr-2 h-4 w-4" />
+                Descargar Excel (CSV)
+            </Button>
+        </div>
       </CardHeader>
       <CardContent>
         <div className="border rounded-lg">
-            <Table>
+          <Table>
             <TableHeader>
-                <TableRow>
-                    <TableHead className="cursor-pointer" onClick={() => requestSort('name')}>
-                        <div className="flex items-center">Nombre {getSortIcon('name')}</div>
-                    </TableHead>
-                    <TableHead className="cursor-pointer" onClick={() => requestSort('surname')}>
-                        <div className="flex items-center">Apellido {getSortIcon('surname')}</div>
-                    </TableHead>
-                    <TableHead className="cursor-pointer text-right" onClick={() => requestSort('score')}>
-                        <div className="flex items-center justify-end">Calificación {getSortIcon('score')}</div>
-                    </TableHead>
-                    <TableHead className="cursor-pointer text-right" onClick={() => requestSort('timestamp')}>
-                        <div className="flex items-center justify-end">Fecha y Hora {getSortIcon('timestamp')}</div>
-                    </TableHead>
-                </TableRow>
+              <TableRow>
+                <TableHead
+                  className="cursor-pointer"
+                  onClick={() => requestSort("name")}
+                >
+                  <div className="flex items-center">
+                    Nombre {getSortIcon("name")}
+                  </div>
+                </TableHead>
+                <TableHead
+                  className="cursor-pointer"
+                  onClick={() => requestSort("surname")}
+                >
+                  <div className="flex items-center">
+                    Apellido {getSortIcon("surname")}
+                  </div>
+                </TableHead>
+                <TableHead
+                  className="cursor-pointer text-right"
+                  onClick={() => requestSort("score")}
+                >
+                  <div className="flex items-center justify-end">
+                    Calificación {getSortIcon("score")}
+                  </div>
+                </TableHead>
+                <TableHead
+                  className="cursor-pointer text-right"
+                  onClick={() => requestSort("timestamp")}
+                >
+                  <div className="flex items-center justify-end">
+                    Fecha y Hora {getSortIcon("timestamp")}
+                  </div>
+                </TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
+              </TableRow>
             </TableHeader>
             <TableBody>
-                {sortedResults.length > 0 ? (
-                sortedResults.map((result, index) => (
-                    <TableRow key={index}>
+              {sortedResults.length > 0 ? (
+                sortedResults.map((result) => (
+                  <TableRow key={result.timestamp}>
                     <TableCell className="font-medium">{result.name}</TableCell>
                     <TableCell>{result.surname}</TableCell>
-                    <TableCell className="text-right font-bold text-primary">{result.score}</TableCell>
-                    <TableCell className="text-right">{new Date(result.timestamp).toLocaleString("es-ES")}</TableCell>
-                    </TableRow>
-                ))
-                ) : (
-                <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
-                    No hay resultados para mostrar.
+                    <TableCell className="text-right font-bold text-primary">
+                      {result.score}
                     </TableCell>
+                    <TableCell className="text-right">
+                      {new Date(result.timestamp).toLocaleString("es-ES")}
+                    </TableCell>
+                    <TableCell className="text-right">
+                       <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>¿Eliminar participación?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Esta acción no se puede deshacer. Se eliminará el resultado de {result.name} {result.surname}.
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteOne(result.timestamp)}>Eliminar</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                    No hay resultados para mostrar.
+                  </TableCell>
                 </TableRow>
-                )}
+              )}
             </TableBody>
-            </Table>
+          </Table>
         </div>
       </CardContent>
     </Card>

@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import Header from "@/components/Header";
 
 export const metadata: Metadata = {
-  title: "Calidad Match",
+  title: "QWeek Roles que impactan a la calidad",
   description: "Un juego para la jornada de calidad.",
 };
 

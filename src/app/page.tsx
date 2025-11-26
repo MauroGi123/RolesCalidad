@@ -12,7 +12,7 @@ export default function Home() {
             <Gamepad2 className="w-10 h-10" />
           </div>
           <CardTitle className="text-3xl font-bold font-headline text-primary">
-            ¡Bienvenido a Calidad Match!
+            ¡Bienvenido a QWeek Roles que impactan a la calidad!
           </CardTitle>
           <CardDescription className="text-muted-foreground pt-2">
             Pon a prueba tu conocimiento sobre los roles que impactan en la calidad. Une cada puesto con su contribución clave.

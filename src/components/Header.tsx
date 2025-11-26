@@ -10,7 +10,7 @@ const Header = () => {
           <Link href="/" className="flex items-center gap-2 text-primary hover:text-primary/80 transition-colors">
             <ShieldCheck className="w-7 h-7" />
             <span className="text-xl font-bold font-headline">
-              Calidad Match
+              QWeek Calidad
             </span>
           </Link>
           <nav>
