@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { CheckCircle, XCircle, Trophy, PartyPopper } from "lucide-react";
+import { CheckCircle, XCircle, Trophy, PartyPopper, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Helper to shuffle array
@@ -44,6 +44,9 @@ export default function GameClient() {
   const [isMounted, setIsMounted] = useState(false);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [endTime, setEndTime] = useState<number | null>(null);
+  const [elapsedTime, setElapsedTime] = useState(0);
+
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const form = useForm<UserInfo>({
     resolver: zodResolver(formSchema),
@@ -63,6 +66,23 @@ export default function GameClient() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  useEffect(() => {
+    if (gameState === "playing" && startTime) {
+      timerRef.current = setInterval(() => {
+        setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
+      }, 1000);
+    } else {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    }
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    };
+  }, [gameState, startTime]);
 
   const startNewGame = (userData: UserInfo) => {
     // Check if user already played
@@ -85,6 +105,7 @@ export default function GameClient() {
     setSelectedRole(null);
     setStartTime(Date.now());
     setEndTime(null);
+    setElapsedTime(0);
     setGameState("playing");
   };
 
@@ -130,6 +151,8 @@ export default function GameClient() {
         roundScore += 10;
       }
     });
+    const now = Date.now();
+    setEndTime(now);
     setScore(prev => prev + roundScore);
     setGameState("round-over");
   };
@@ -159,18 +182,18 @@ export default function GameClient() {
       setCurrentRound(prev => prev + 1);
       setSelections({});
       setSelectedRole(null);
+      const roundPauseDuration = endTime ? Date.now() - endTime : 0;
+      setStartTime(prevStartTime => (prevStartTime ? prevStartTime + roundPauseDuration : Date.now()));
       setGameState("playing");
     } else {
-      const finalTime = Date.now();
-      setEndTime(finalTime);
       // Game over, save result
-      if (user && startTime) {
+      if (user && startTime && endTime) {
         const savedResults: GameResult[] = JSON.parse(localStorage.getItem("gameResults") || "[]");
         const newResult: GameResult = {
           name: user.name,
           surname: user.surname,
           score: score, // This will be the final score
-          time: Math.round((finalTime - startTime) / 1000), // duration in seconds
+          time: Math.round((endTime - startTime) / 1000), // duration in seconds
           timestamp: Date.now(),
         };
         savedResults.push(newResult);
@@ -224,6 +247,10 @@ export default function GameClient() {
         <div className="text-center">
             <h1 className="text-3xl font-bold font-headline">Ronda {currentRound + 1} de {ROUNDS}</h1>
             <p className="text-muted-foreground">Puntaje actual: {score}</p>
+        </div>
+        <div className="flex justify-center items-center gap-2 font-mono text-xl bg-card p-2 rounded-lg border shadow-inner max-w-xs mx-auto">
+            <Timer className="h-6 w-6 text-primary" />
+            <span>{String(Math.floor(elapsedTime / 60)).padStart(2, '0')}:{String(elapsedTime % 60).padStart(2, '0')}</span>
         </div>
         <div ref={gameAreaRef} className="relative">
              <div className="grid md:grid-cols-2 gap-8 items-start">
@@ -331,7 +358,7 @@ export default function GameClient() {
     else if (performance >= 40) feedback = "¡Buen intento! Sigue aprendiendo.";
     else feedback = "Hay que repasar un poco más, ¡pero no te rindas!";
 
-    const gameDuration = startTime && endTime ? Math.round((endTime - startTime) / 1000) : 0;
+    const gameDuration = elapsedTime;
 
     return (
         <div className="flex justify-center items-center h-full">
