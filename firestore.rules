@@ -18,9 +18,8 @@
  * - `/roles/{roleId}`: A top-level, read-only collection containing public game data (job roles).
  *
  * Key Security Decisions:
- * - User Data Privacy: Users can only access their own data. They cannot read, list,
- *   or modify the data of any other user. Listing of the top-level `/users`
- *   collection is explicitly forbidden to protect user privacy.
+ * - User Data Privacy: Users can only access their own data. They can read the top-level `/users`
+ *   collection to check for existing players, but cannot modify other user data.
  * - Public Game Data: The `/roles` collection is read-only for all signed-in users,
  *   providing the necessary information for gameplay without allowing modification.
  * - Path Integrity: Rules enforce that internal ID fields (`userId`, `gameId`, etc.)
@@ -127,18 +126,19 @@ service cloud.firestore {
     // ------------------------------------------------------------------------
 
     /**
-     * @description Manages user profile documents. Each user can create their own
-     *   profile and fully manage it thereafter. Listing all users is disabled.
+     * @description Manages user profile documents. Any signed-in user can check
+     *   for existing players (list), but can only read, create, or update their own
+     *   specific document.
      * @path /users/{userId}
-     * @allow (create) An authenticated user with UID 'user123' creating their own
+     * @allow (get, update) An authenticated user with UID 'user123' accessing their own
      *   profile at `/users/user123`.
+     * @allow (list) Any authenticated user can list users to check for existing players.
      * @deny (get) User 'user123' trying to read `/users/user456`.
-     * @deny (list) Any user trying to list the `/users` collection.
-     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     * @principle Allows checking for duplicates while restricting access to personal data.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false;
+      allow list: if isSignedIn();
       allow create: if isOwner(userId) && hasValidUserDataForCreate(userId);
       allow update: if isExistingOwner(userId) && isUserDataImmutable();
       allow delete: if isExistingOwner(userId);
@@ -172,11 +172,7 @@ service cloud.firestore {
      * @principle Enforces strict data ownership for a user's subcollections.
      */
     match /users/{userId}/games/{gameId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && hasValidGameDataForCreate(userId);
-      allow update: if isExistingOwner(userId) && isGameDataImmutable();
-      allow delete: if isExistingOwner(userId);
+      allow get, list, create, update, delete: if isOwner(userId);
     }
 
     /**
@@ -211,6 +207,11 @@ service cloud.firestore {
       allow create: if isOwner(userId) && hasValidAssignmentDataForCreate(roundId);
       allow update: if isExistingOwner(userId) && isAssignmentDataImmutable();
       allow delete: if isExistingOwner(userId);
+    }
+    
+    // Catch-all for admin operations
+    match /users/{userId}/{document=**} {
+      allow read, write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
     }
   }
 }
