@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -31,9 +32,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, getDocs, writeBatch, query, getDoc, doc, deleteDoc } from "firebase/firestore";
-import { toast } from "@/hooks/use-toast";
+import { useFirestore } from "@/firebase";
+import { collection, getDocs, writeBatch, doc, deleteDoc, getDocsFromCache } from "firebase/firestore";
+import { errorEmitter, FirestorePermissionError } from "@/firebase";
 
 type GameResult = Game & { userName: string, userSurname: string, userId: string, gameId: string };
 
@@ -58,35 +59,37 @@ export default function AdminDashboard() {
 
   const loadResults = async () => {
     if (!firestore) return;
-    try {
-      const usersCollection = collection(firestore, "users");
-      const usersSnapshot = await getDocs(usersCollection);
-      const allResults: GameResult[] = [];
-
-      for (const userDoc of usersSnapshot.docs) {
-        const user = userDoc.data() as User;
-        const gamesCollection = collection(firestore, `users/${userDoc.id}/games`);
-        const gamesSnapshot = await getDocs(gamesCollection);
-        gamesSnapshot.forEach((gameDoc) => {
-          const game = gameDoc.data() as Game;
-          allResults.push({
-            ...game,
-            userId: userDoc.id,
-            gameId: gameDoc.id,
-            userName: user.firstName,
-            userSurname: user.lastName,
-          });
+    
+    const usersCollection = collection(firestore, "users");
+    getDocs(usersCollection).then(usersSnapshot => {
+        const allResults: GameResult[] = [];
+        const promises = usersSnapshot.docs.map(async (userDoc) => {
+            const user = userDoc.data() as User;
+            const gamesCollection = collection(firestore, `users/${userDoc.id}/games`);
+            const gamesSnapshot = await getDocs(gamesCollection);
+            gamesSnapshot.forEach((gameDoc) => {
+                const game = gameDoc.data() as Game;
+                allResults.push({
+                    ...game,
+                    userId: userDoc.id,
+                    gameId: gameDoc.id,
+                    userName: user.firstName,
+                    userSurname: user.lastName,
+                });
+            });
         });
-      }
-      setResults(allResults);
-    } catch (error) {
-      console.error("Error loading results:", error);
-      toast({
-        title: "Error",
-        description: "No se pudieron cargar los resultados.",
-        variant: "destructive",
-      });
-    }
+
+        Promise.all(promises).then(() => {
+            setResults(allResults);
+        });
+
+    }).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: usersCollection.path,
+            operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
   const sortedResults = [...results].sort((a, b) => {
@@ -136,38 +139,44 @@ export default function AdminDashboard() {
 
   const handleDeleteOne = async (userId: string, gameId: string) => {
     if (!firestore) return;
-    try {
-        await deleteDoc(doc(firestore, `users/${userId}/games/${gameId}`));
-        setResults(prev => prev.filter(r => !(r.userId === userId && r.gameId === gameId)));
-        toast({ title: "Participación eliminada", description: "El resultado ha sido eliminado." });
-    } catch (error) {
-        console.error("Error deleting result:", error);
-        toast({ title: "Error", description: "No se pudo eliminar la participación.", variant: "destructive"});
-    }
+    const docRef = doc(firestore, `users/${userId}/games/${gameId}`);
+    deleteDoc(docRef)
+        .then(() => {
+            setResults(prev => prev.filter(r => !(r.userId === userId && r.gameId === gameId)));
+        })
+        .catch(serverError => {
+            const permissionError = new FirestorePermissionError({
+                path: docRef.path,
+                operation: 'delete',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
   };
   
   const handleDeleteAll = async () => {
     if (!firestore) return;
-    try {
-        const usersSnapshot = await getDocs(collection(firestore, "users"));
-        const batch = writeBatch(firestore);
+    const usersSnapshot = await getDocs(collection(firestore, "users"));
+    const batch = writeBatch(firestore);
 
-        for (const userDoc of usersSnapshot.docs) {
-            const gamesSnapshot = await getDocs(collection(firestore, `users/${userDoc.id}/games`));
-            gamesSnapshot.forEach(gameDoc => {
-                batch.delete(gameDoc.ref);
-            });
-            // Optionally delete the user document as well if they can't have other data
-            // batch.delete(userDoc.ref); 
-        }
-
-        await batch.commit();
-        setResults([]);
-        toast({ title: "Todo borrado", description: "Se han eliminado todos los resultados." });
-    } catch (error) {
-        console.error("Error deleting all results:", error);
-        toast({ title: "Error", description: "No se pudieron eliminar todos los resultados.", variant: "destructive"});
+    for (const userDoc of usersSnapshot.docs) {
+        const gamesSnapshot = await getDocs(collection(firestore, `users/${userDoc.id}/games`));
+        gamesSnapshot.forEach(gameDoc => {
+            batch.delete(gameDoc.ref);
+        });
+        batch.delete(userDoc.ref); 
     }
+
+    batch.commit()
+        .then(() => {
+            setResults([]);
+        })
+        .catch(serverError => {
+            const permissionError = new FirestorePermissionError({
+                path: "/users and /games",
+                operation: 'delete',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
   };
 
   const getSortIcon = (key: SortKey) => {
@@ -311,3 +320,5 @@ export default function AdminDashboard() {
     </Card>
   );
 }
+
+    

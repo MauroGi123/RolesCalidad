@@ -5,7 +5,6 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useToast } from "@/hooks/use-toast";
 import { gameData } from "@/lib/game-data";
 import type { Role } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,9 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { CheckCircle, XCircle, Trophy, PartyPopper } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAuth, useFirestore, useUser, initiateAnonymousSignIn } from "@/firebase";
-import { collection, query, where, getDocs, doc, setDoc, addDoc, serverTimestamp } from "firebase/firestore";
-import type { User as FirebaseUser } from "firebase/auth";
+import { useAuth, useFirestore, useUser, initiateAnonymousSignIn, setDocumentNonBlocking, addDocumentNonBlocking, errorEmitter, FirestorePermissionError } from "@/firebase";
+import { collection, query, where, getDocs, doc, serverTimestamp } from "firebase/firestore";
 
 // Helper to shuffle array
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -47,7 +45,6 @@ export default function GameClient() {
   const [selections, setSelections] = useState<Record<string, string | null>>({});
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
-  const { toast } = useToast();
   
   const auth = useAuth();
   const firestore = useFirestore();
@@ -79,7 +76,6 @@ export default function GameClient() {
 
   const startNewGame = async (userData: UserInfo) => {
     if (!firestore || !firebaseUser) {
-        toast({ title: "Error", description: "No se pudo iniciar el juego. Intenta de nuevo.", variant: "destructive" });
         return;
     }
 
@@ -87,28 +83,35 @@ export default function GameClient() {
     const usersRef = collection(firestore, "users");
     const q = query(usersRef, where("id", "==", playerIdentifier));
     
-    try {
-        const querySnapshot = await getDocs(q);
+    getDocs(q).then(querySnapshot => {
         if (!querySnapshot.empty) {
             // Check if this user already played
             const userDoc = querySnapshot.docs[0];
             const gamesRef = collection(firestore, `users/${userDoc.id}/games`);
-            const gamesSnapshot = await getDocs(gamesRef);
-            if (!gamesSnapshot.empty) {
-                toast({
-                    title: "Ya has jugado",
-                    description: "Cada persona solo puede jugar una vez. ¡Gracias por participar!",
-                    variant: "destructive",
+            getDocs(gamesRef).then(gamesSnapshot => {
+                if (!gamesSnapshot.empty) {
+                     errorEmitter.emit('permission-error', new FirestorePermissionError({
+                        path: gamesRef.path,
+                        operation: 'list',
+                        requestResourceData: { message: "User has already played" }
+                    }));
+                    return;
+                }
+            }).catch(serverError => {
+                const permissionError = new FirestorePermissionError({
+                    path: gamesRef.path,
+                    operation: 'list',
                 });
-                return;
-            }
+                errorEmitter.emit('permission-error', permissionError);
+            })
         } else {
             // New user, create the doc
-            await setDoc(doc(usersRef, firebaseUser.uid), {
+            const userDocData = {
                 id: playerIdentifier,
                 firstName: userData.name,
                 lastName: userData.surname,
-            });
+            };
+            setDocumentNonBlocking(doc(usersRef, firebaseUser.uid), userDocData, { merge: false });
         }
         
         setUser(userData);
@@ -120,10 +123,13 @@ export default function GameClient() {
         setStartTime(new Date());
         setGameState("playing");
 
-    } catch (error) {
-        console.error("Error starting game:", error);
-        toast({ title: "Error", description: "Hubo un problema al verificar tu usuario.", variant: "destructive"});
-    }
+    }).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: usersRef.path,
+            operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
 
   const currentRoundRoles = useMemo(() => {
@@ -200,18 +206,14 @@ export default function GameClient() {
     } else {
         setGameState("game-over");
         if(user && firestore && firebaseUser && startTime) {
-            try {
-                const gamesRef = collection(firestore, `users/${firebaseUser.uid}/games`);
-                await addDoc(gamesRef, {
-                    userId: firebaseUser.uid,
-                    startTime: startTime.toISOString(),
-                    endTime: new Date().toISOString(),
-                    totalScore: score,
-                });
-            } catch (error) {
-                console.error("Error saving game result:", error);
-                toast({ title: "Error", description: "No se pudo guardar tu resultado.", variant: "destructive"});
-            }
+            const gamesRef = collection(firestore, `users/${firebaseUser.uid}/games`);
+            const gameData = {
+                userId: firebaseUser.uid,
+                startTime: startTime.toISOString(),
+                endTime: new Date().toISOString(),
+                totalScore: score,
+            };
+            addDocumentNonBlocking(gamesRef, gameData);
         }
     }
   };
@@ -395,3 +397,5 @@ export default function GameClient() {
 
   return null;
 }
+
+    
