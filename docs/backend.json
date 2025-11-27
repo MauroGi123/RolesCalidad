@@ -1,0 +1,271 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user playing the Calidad Match game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The user's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The user's last name."
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName"
+      ]
+    },
+    "Game": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Game",
+      "type": "object",
+      "description": "Represents a single instance of the Calidad Match game played by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the game instance."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who played this game. (Relationship: User 1:N Game)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "The date and time when the game started.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "The date and time when the game ended.",
+          "format": "date-time"
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "The user's total score for this game."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "startTime",
+        "endTime",
+        "totalScore"
+      ]
+    },
+    "Round": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Round",
+      "type": "object",
+      "description": "Represents a single round within a Calidad Match game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the round."
+        },
+        "gameId": {
+          "type": "string",
+          "description": "Reference to the Game this round belongs to. (Relationship: Game 1:N Round)"
+        },
+        "roundNumber": {
+          "type": "number",
+          "description": "The round number within the game (e.g., 1, 2, 3)."
+        }
+      },
+      "required": [
+        "id",
+        "gameId",
+        "roundNumber"
+      ]
+    },
+    "Role": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Role",
+      "type": "object",
+      "description": "Represents a job role/position in the Calidad Match game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the role."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the role (e.g., 'Operador de picking')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the role."
+        },
+        "qualityContribution": {
+          "type": "string",
+          "description": "A brief detail of how this role contributes to quality."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the image representing the role.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "qualityContribution"
+      ]
+    },
+    "RoundRoleAssignment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RoundRoleAssignment",
+      "type": "object",
+      "description": "Represents a single role assignment in the round. Specifies a role and whether user answered correctly.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the round role assignment."
+        },
+        "roundId": {
+          "type": "string",
+          "description": "Reference to the Round this assignment belongs to. (Relationship: Round 1:N RoundRoleAssignment)"
+        },
+        "roleId": {
+          "type": "string",
+          "description": "Reference to the Role assigned in this round. (Relationship: Role 1:N RoundRoleAssignment)"
+        },
+        "isCorrect": {
+          "type": "boolean",
+          "description": "Indicates whether the user correctly matched the role."
+        }
+      },
+      "required": [
+        "id",
+        "roundId",
+        "roleId",
+        "isCorrect"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Path-based ownership ensures only the authenticated user can access their own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles/{roleId}",
+        "definition": {
+          "entityName": "Role",
+          "schema": {
+            "$ref": "#/backend/entities/Role"
+          },
+          "description": "Stores predefined role information.  Accessible to all users for game purposes.",
+          "params": [
+            {
+              "name": "roleId",
+              "description": "The unique identifier of the role."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/games/{gameId}",
+        "definition": {
+          "entityName": "Game",
+          "schema": {
+            "$ref": "#/backend/entities/Game"
+          },
+          "description": "Stores game instances played by the user. Path-based ownership ensures only the authenticated user can access their own game data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "gameId",
+              "description": "The unique identifier of the game instance."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/games/{gameId}/rounds/{roundId}",
+        "definition": {
+          "entityName": "Round",
+          "schema": {
+            "$ref": "#/backend/entities/Round"
+          },
+          "description": "Stores round information for a specific game. Path-based ownership inherited from the game. ",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "gameId",
+              "description": "The unique identifier of the game instance."
+            },
+            {
+              "name": "roundId",
+              "description": "The unique identifier of the round."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/games/{gameId}/rounds/{roundId}/roundRoleAssignments/{roundRoleAssignmentId}",
+        "definition": {
+          "entityName": "RoundRoleAssignment",
+          "schema": {
+            "$ref": "#/backend/entities/RoundRoleAssignment"
+          },
+          "description": "Stores round role assignments for a specific round. Path-based ownership inherited from the game and round.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "gameId",
+              "description": "The unique identifier of the game instance."
+            },
+            {
+              "name": "roundId",
+              "description": "The unique identifier of the round."
+            },
+            {
+              "name": "roundRoleAssignmentId",
+              "description": "The unique identifier of the round role assignment."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the Calidad Match game, emphasizing authorization independence, clarity, and scalability. The core principle is to avoid hierarchical authorization dependencies by denormalizing relevant data, ensuring that security rules can be atomic and easily debugged. \n\nSince users must input their names, and a single-play verification is needed, the user data and game history are stored under the `users/{userId}` path for easy management and security.  The `Game` documents will be stored as subcollections under each user to track individual game history. The `roles` collection stores predefined role information. The `Round` and `RoundRoleAssignment` entities will be nested under games for each user.  Since the user plays only once, store games and rounds as subcollections to ensure scalability.\n\n**Authorization Independence (CRITICAL):** Authorization is achieved by leveraging path-based ownership (`/users/{userId}/games/{gameId}`).  Rules will check `request.auth.uid` against the `userId` in the game document to ensure only the authenticated user can access their own game data.\n\n**Structural Segregation (Homogeneous Security Posture):** The data is segregated based on ownership. All games and rounds under a specific `/users/{userId}` path belong to that user, ensuring consistent security requirements for all documents in those collections.\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations because the `games` and `rounds` are scoped to a specific user.  Listing games under `/users/{userId}/games` is secure because the rules can easily verify that the requesting user is the owner of the games.\n"
+  }
+}
