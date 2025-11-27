@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { GameResult } from "@/lib/types";
+import type { Game, User } from "@/lib/types";
 import { downloadCsv } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,8 +31,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection, getDocs, writeBatch, query, getDoc, doc, deleteDoc } from "firebase/firestore";
+import { toast } from "@/hooks/use-toast";
 
-type SortKey = "name" | "surname" | "score" | "timestamp";
+type GameResult = Game & { userName: string, userSurname: string, userId: string, gameId: string };
+
+type SortKey = "userName" | "userSurname" | "totalScore" | "endTime";
 type SortDirection = "asc" | "desc";
 
 export default function AdminDashboard() {
@@ -42,30 +47,68 @@ export default function AdminDashboard() {
     direction: SortDirection;
   } | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const firestore = useFirestore();
 
   useEffect(() => {
     setIsMounted(true);
-    loadResults();
-  }, []);
+    if(firestore){
+      loadResults();
+    }
+  }, [firestore]);
 
-  const loadResults = () => {
-    const storedResults = localStorage.getItem("calidad_match_results");
-    if (storedResults) {
-      setResults(JSON.parse(storedResults));
-    } else {
-      setResults([]);
+  const loadResults = async () => {
+    if (!firestore) return;
+    try {
+      const usersCollection = collection(firestore, "users");
+      const usersSnapshot = await getDocs(usersCollection);
+      const allResults: GameResult[] = [];
+
+      for (const userDoc of usersSnapshot.docs) {
+        const user = userDoc.data() as User;
+        const gamesCollection = collection(firestore, `users/${userDoc.id}/games`);
+        const gamesSnapshot = await getDocs(gamesCollection);
+        gamesSnapshot.forEach((gameDoc) => {
+          const game = gameDoc.data() as Game;
+          allResults.push({
+            ...game,
+            userId: userDoc.id,
+            gameId: gameDoc.id,
+            userName: user.firstName,
+            userSurname: user.lastName,
+          });
+        });
+      }
+      setResults(allResults);
+    } catch (error) {
+      console.error("Error loading results:", error);
+      toast({
+        title: "Error",
+        description: "No se pudieron cargar los resultados.",
+        variant: "destructive",
+      });
     }
   };
 
   const sortedResults = [...results].sort((a, b) => {
     if (!sortConfig) {
       // Default sort by timestamp desc
-      return b.timestamp - a.timestamp;
+      return new Date(b.endTime).getTime() - new Date(a.endTime).getTime();
     }
-    if (a[sortConfig.key] < b[sortConfig.key]) {
+    const key = sortConfig.key;
+    let aValue: string | number, bValue: string | number;
+
+    if (key === 'endTime') {
+        aValue = new Date(a.endTime).getTime();
+        bValue = new Date(b.endTime).getTime();
+    } else {
+        aValue = a[key];
+        bValue = b[key];
+    }
+    
+    if (aValue < bValue) {
       return sortConfig.direction === "asc" ? -1 : 1;
     }
-    if (a[sortConfig.key] > b[sortConfig.key]) {
+    if (aValue > bValue) {
       return sortConfig.direction === "asc" ? 1 : -1;
     }
     return 0;
@@ -82,25 +125,49 @@ export default function AdminDashboard() {
   const handleDownload = () => {
     if (results.length === 0) return;
     const dataToExport = sortedResults.map((r) => ({
-      nombre: r.name,
-      apellido: r.surname,
-      calificacion: r.score,
-      fecha: new Date(r.timestamp).toLocaleDateString("es-ES"),
-      hora: new Date(r.timestamp).toLocaleTimeString("es-ES"),
+      nombre: r.userName,
+      apellido: r.userSurname,
+      calificacion: r.totalScore,
+      fecha: new Date(r.endTime).toLocaleDateString("es-ES"),
+      hora: new Date(r.endTime).toLocaleTimeString("es-ES"),
     }));
     downloadCsv(dataToExport, "resultados_qweek_calidad.csv");
   };
 
-  const handleDeleteOne = (timestamp: number) => {
-    const newResults = results.filter((r) => r.timestamp !== timestamp);
-    localStorage.setItem("calidad_match_results", JSON.stringify(newResults));
-    setResults(newResults);
+  const handleDeleteOne = async (userId: string, gameId: string) => {
+    if (!firestore) return;
+    try {
+        await deleteDoc(doc(firestore, `users/${userId}/games/${gameId}`));
+        setResults(prev => prev.filter(r => !(r.userId === userId && r.gameId === gameId)));
+        toast({ title: "Participación eliminada", description: "El resultado ha sido eliminado." });
+    } catch (error) {
+        console.error("Error deleting result:", error);
+        toast({ title: "Error", description: "No se pudo eliminar la participación.", variant: "destructive"});
+    }
   };
   
-  const handleDeleteAll = () => {
-    localStorage.removeItem("calidad_match_results");
-    localStorage.removeItem("calidad_match_players");
-    setResults([]);
+  const handleDeleteAll = async () => {
+    if (!firestore) return;
+    try {
+        const usersSnapshot = await getDocs(collection(firestore, "users"));
+        const batch = writeBatch(firestore);
+
+        for (const userDoc of usersSnapshot.docs) {
+            const gamesSnapshot = await getDocs(collection(firestore, `users/${userDoc.id}/games`));
+            gamesSnapshot.forEach(gameDoc => {
+                batch.delete(gameDoc.ref);
+            });
+            // Optionally delete the user document as well if they can't have other data
+            // batch.delete(userDoc.ref); 
+        }
+
+        await batch.commit();
+        setResults([]);
+        toast({ title: "Todo borrado", description: "Se han eliminado todos los resultados." });
+    } catch (error) {
+        console.error("Error deleting all results:", error);
+        toast({ title: "Error", description: "No se pudieron eliminar todos los resultados.", variant: "destructive"});
+    }
   };
 
   const getSortIcon = (key: SortKey) => {
@@ -110,10 +177,10 @@ export default function AdminDashboard() {
     return sortConfig.direction === "asc" ? "🔼" : "🔽";
   };
 
-  if (!isMounted) {
+  if (!isMounted || !firestore) {
     return (
       <div className="flex justify-center items-center h-full">
-        <p>Cargando resultados...</p>
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
@@ -162,34 +229,34 @@ export default function AdminDashboard() {
               <TableRow>
                 <TableHead
                   className="cursor-pointer"
-                  onClick={() => requestSort("name")}
+                  onClick={() => requestSort("userName")}
                 >
                   <div className="flex items-center">
-                    Nombre {getSortIcon("name")}
+                    Nombre {getSortIcon("userName")}
                   </div>
                 </TableHead>
                 <TableHead
                   className="cursor-pointer"
-                  onClick={() => requestSort("surname")}
+                  onClick={() => requestSort("userSurname")}
                 >
                   <div className="flex items-center">
-                    Apellido {getSortIcon("surname")}
+                    Apellido {getSortIcon("userSurname")}
                   </div>
                 </TableHead>
                 <TableHead
                   className="cursor-pointer text-right"
-                  onClick={() => requestSort("score")}
+                  onClick={() => requestSort("totalScore")}
                 >
                   <div className="flex items-center justify-end">
-                    Calificación {getSortIcon("score")}
+                    Calificación {getSortIcon("totalScore")}
                   </div>
                 </TableHead>
                 <TableHead
                   className="cursor-pointer text-right"
-                  onClick={() => requestSort("timestamp")}
+                  onClick={() => requestSort("endTime")}
                 >
                   <div className="flex items-center justify-end">
-                    Fecha y Hora {getSortIcon("timestamp")}
+                    Fecha y Hora {getSortIcon("endTime")}
                   </div>
                 </TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
@@ -198,14 +265,14 @@ export default function AdminDashboard() {
             <TableBody>
               {sortedResults.length > 0 ? (
                 sortedResults.map((result) => (
-                  <TableRow key={result.timestamp}>
-                    <TableCell className="font-medium">{result.name}</TableCell>
-                    <TableCell>{result.surname}</TableCell>
+                  <TableRow key={result.gameId}>
+                    <TableCell className="font-medium">{result.userName}</TableCell>
+                    <TableCell>{result.userSurname}</TableCell>
                     <TableCell className="text-right font-bold text-primary">
-                      {result.score}
+                      {result.totalScore}
                     </TableCell>
                     <TableCell className="text-right">
-                      {new Date(result.timestamp).toLocaleString("es-ES")}
+                      {new Date(result.endTime).toLocaleString("es-ES")}
                     </TableCell>
                     <TableCell className="text-right">
                        <AlertDialog>
@@ -218,12 +285,12 @@ export default function AdminDashboard() {
                                 <AlertDialogHeader>
                                 <AlertDialogTitle>¿Eliminar participación?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Esta acción no se puede deshacer. Se eliminará el resultado de {result.name} {result.surname}.
+                                    Esta acción no se puede deshacer. Se eliminará el resultado de {result.userName} {result.userSurname}.
                                 </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDeleteOne(result.timestamp)}>Eliminar</AlertDialogAction>
+                                <AlertDialogAction onClick={() => handleDeleteOne(result.userId, result.gameId)}>Eliminar</AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>

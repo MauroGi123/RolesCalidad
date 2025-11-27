@@ -12,3 +12,17 @@ export type GameResult = {
   score: number;
   timestamp: number;
 };
+
+export type User = {
+    id: string;
+    firstName: string;
+    lastName: string;
+}
+
+export type Game = {
+    id: string;
+    userId: string;
+    startTime: string;
+    endTime: string;
+    totalScore: number;
+}

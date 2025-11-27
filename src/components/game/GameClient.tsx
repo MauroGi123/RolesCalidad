@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { gameData } from "@/lib/game-data";
-import type { Role, GameResult } from "@/lib/types";
+import type { Role } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { CheckCircle, XCircle, Trophy, PartyPopper } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth, useFirestore, useUser, initiateAnonymousSignIn } from "@/firebase";
+import { collection, query, where, getDocs, doc, setDoc, addDoc, serverTimestamp } from "firebase/firestore";
+import type { User as FirebaseUser } from "firebase/auth";
 
 // Helper to shuffle array
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -45,6 +48,12 @@ export default function GameClient() {
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
+  
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const { user: firebaseUser, isUserLoading } = useUser();
+  const [startTime, setStartTime] = useState<Date | null>(null);
+
 
   const form = useForm<UserInfo>({
     resolver: zodResolver(formSchema),
@@ -58,38 +67,63 @@ export default function GameClient() {
 
   useEffect(() => {
     setIsMounted(true);
+    if (auth && !firebaseUser && !isUserLoading) {
+        initiateAnonymousSignIn(auth);
+    }
     const handleResize = () => {
-        // This forces a re-render to update SVG lines
         setScore(s => s); 
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [auth, firebaseUser, isUserLoading]);
 
-  const startNewGame = (userData: UserInfo) => {
-    const allPlayersStr = localStorage.getItem("calidad_match_players");
-    const allPlayers: UserInfo[] = allPlayersStr ? JSON.parse(allPlayersStr) : [];
-    const playerIdentifier = `${userData.name.trim().toLowerCase()}-${userData.surname.trim().toLowerCase()}`;
-    
-    if (allPlayers.some(p => `${p.name.trim().toLowerCase()}-${p.surname.trim().toLowerCase()}` === playerIdentifier)) {
-      toast({
-        title: "Ya has jugado",
-        description: "Cada persona solo puede jugar una vez. ¡Gracias por participar!",
-        variant: "destructive",
-      });
-      return;
+  const startNewGame = async (userData: UserInfo) => {
+    if (!firestore || !firebaseUser) {
+        toast({ title: "Error", description: "No se pudo iniciar el juego. Intenta de nuevo.", variant: "destructive" });
+        return;
     }
 
-    allPlayers.push(userData);
-    localStorage.setItem("calidad_match_players", JSON.stringify(allPlayers));
+    const playerIdentifier = `${userData.name.trim().toLowerCase()}-${userData.surname.trim().toLowerCase()}`;
+    const usersRef = collection(firestore, "users");
+    const q = query(usersRef, where("id", "==", playerIdentifier));
     
-    setUser(userData);
-    setGameRoles(shuffleArray(gameData).slice(0, TOTAL_ROLES_IN_GAME));
-    setCurrentRound(0);
-    setScore(0);
-    setSelections({});
-    setSelectedRole(null);
-    setGameState("playing");
+    try {
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            // Check if this user already played
+            const userDoc = querySnapshot.docs[0];
+            const gamesRef = collection(firestore, `users/${userDoc.id}/games`);
+            const gamesSnapshot = await getDocs(gamesRef);
+            if (!gamesSnapshot.empty) {
+                toast({
+                    title: "Ya has jugado",
+                    description: "Cada persona solo puede jugar una vez. ¡Gracias por participar!",
+                    variant: "destructive",
+                });
+                return;
+            }
+        } else {
+            // New user, create the doc
+            await setDoc(doc(usersRef, firebaseUser.uid), {
+                id: playerIdentifier,
+                firstName: userData.name,
+                lastName: userData.surname,
+            });
+        }
+        
+        setUser(userData);
+        setGameRoles(shuffleArray(gameData).slice(0, TOTAL_ROLES_IN_GAME));
+        setCurrentRound(0);
+        setScore(0);
+        setSelections({});
+        setSelectedRole(null);
+        setStartTime(new Date());
+        setGameState("playing");
+
+    } catch (error) {
+        console.error("Error starting game:", error);
+        toast({ title: "Error", description: "Hubo un problema al verificar tu usuario.", variant: "destructive"});
+    }
   };
 
   const currentRoundRoles = useMemo(() => {
@@ -115,7 +149,6 @@ export default function GameClient() {
 
     setSelections(prev => {
         const newSelections = {...prev};
-        // If another role was pointing to this contribution, un-map it
         Object.keys(newSelections).forEach(key => {
             if (newSelections[key] === contributionId) {
                 newSelections[key] = null;
@@ -158,31 +191,32 @@ export default function GameClient() {
   }, []);
 
 
-  const nextRound = () => {
+  const nextRound = async () => {
     if (currentRound < ROUNDS - 1) {
       setCurrentRound(prev => prev + 1);
       setSelections({});
       setSelectedRole(null);
       setGameState("playing");
     } else {
-        const finalScore = score;
         setGameState("game-over");
-        if(user) {
-            const resultsStr = localStorage.getItem("calidad_match_results");
-            const results: GameResult[] = resultsStr ? JSON.parse(resultsStr) : [];
-             const newResult: GameResult = {
-                name: user.name,
-                surname: user.surname,
-                score: finalScore,
-                timestamp: Date.now()
-            };
-            results.push(newResult);
-            localStorage.setItem("calidad_match_results", JSON.stringify(results));
+        if(user && firestore && firebaseUser && startTime) {
+            try {
+                const gamesRef = collection(firestore, `users/${firebaseUser.uid}/games`);
+                await addDoc(gamesRef, {
+                    userId: firebaseUser.uid,
+                    startTime: startTime.toISOString(),
+                    endTime: new Date().toISOString(),
+                    totalScore: score,
+                });
+            } catch (error) {
+                console.error("Error saving game result:", error);
+                toast({ title: "Error", description: "No se pudo guardar tu resultado.", variant: "destructive"});
+            }
         }
     }
   };
 
-  if (!isMounted) {
+  if (!isMounted || isUserLoading || !firebaseUser) {
     return <div className="flex justify-center items-center h-full"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>;
   }
 
@@ -236,13 +270,13 @@ export default function GameClient() {
                     <div key={role.id} ref={el => roleRefs.current[role.id] = el}>
                       <Card 
                         onClick={() => handleSelectRole(role.id)}
-                        className={cn('cursor-pointer transition-all flex items-center min-h-[8rem]', {
+                        className={cn('cursor-pointer transition-all flex items-center justify-center min-h-[8rem]', {
                             'ring-2 ring-primary scale-105 shadow-lg': selectedRole === role.id,
                             'ring-2 ring-accent': selections[role.id],
                         })}
                       >
                         <CardContent className="p-4">
-                          <h3 className="font-bold text-center w-full">{role.name}</h3>
+                          <h3 className="font-bold text-lg text-center">{role.name}</h3>
                         </CardContent>
                       </Card>
                     </div>
@@ -261,7 +295,7 @@ export default function GameClient() {
                         })}
                       >
                         <CardContent className="p-4">
-                          <p>{role.description}</p>
+                          <p>{role.qualityContribution}</p>
                         </CardContent>
                       </Card>
                     </div>
@@ -298,7 +332,7 @@ export default function GameClient() {
             {currentRoundRoles.map(role => {
               const matchedContributionId = selections[role.id];
               const isCorrect = role.id === matchedContributionId;
-              const contributionText = gameData.find(d => d.id === matchedContributionId)?.description;
+              const contributionText = gameData.find(d => d.id === matchedContributionId)?.qualityContribution;
               
               return (
                 <div key={role.id} className={`p-4 rounded-lg flex items-center gap-4 ${isCorrect ? 'bg-green-100 dark:bg-green-900/30' : 'bg-red-100 dark:bg-red-900/30'}`}>
@@ -307,7 +341,7 @@ export default function GameClient() {
                     <p className="font-bold">{role.name}</p>
                     <p className="text-sm">{contributionText || "No seleccionado"}</p>
                     {!isCorrect && matchedContributionId && (
-                       <p className="text-xs text-green-700 dark:text-green-400 mt-1">Correcto: {gameData.find(d => d.id === role.id)?.description}</p>
+                       <p className="text-xs text-green-700 dark:text-green-400 mt-1">Correcto: {gameData.find(d => d.id === role.id)?.qualityContribution}</p>
                     )}
                   </div>
                 </div>
