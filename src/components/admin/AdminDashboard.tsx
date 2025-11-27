@@ -32,7 +32,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-type SortKey = "name" | "surname" | "score" | "timestamp";
+type SortKey = "name" | "surname" | "score" | "timestamp" | "time";
 type SortDirection = "asc" | "desc";
 
 export default function AdminDashboard() {
@@ -89,6 +89,7 @@ export default function AdminDashboard() {
       nombre: r.name,
       apellido: r.surname,
       calificacion: r.score,
+      tiempo_segundos: r.time,
       fecha: new Date(r.timestamp).toLocaleDateString("es-ES"),
       hora: new Date(r.timestamp).toLocaleTimeString("es-ES"),
     }));
@@ -189,6 +190,14 @@ export default function AdminDashboard() {
                 </TableHead>
                 <TableHead
                   className="cursor-pointer text-right"
+                  onClick={() => requestSort("time")}
+                >
+                  <div className="flex items-center justify-end">
+                    Tiempo (seg) {getSortIcon("time")}
+                  </div>
+                </TableHead>
+                <TableHead
+                  className="cursor-pointer text-right"
                   onClick={() => requestSort("timestamp")}
                 >
                   <div className="flex items-center justify-end">
@@ -206,6 +215,9 @@ export default function AdminDashboard() {
                     <TableCell>{result.surname}</TableCell>
                     <TableCell className="text-right font-bold text-primary">
                       {result.score}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {result.time}
                     </TableCell>
                     <TableCell className="text-right">
                       {new Date(result.timestamp).toLocaleString("es-ES")}
@@ -235,7 +247,7 @@ export default function AdminDashboard() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">
+                  <TableCell colSpan={6} className="h-24 text-center">
                     No hay resultados para mostrar.
                   </TableCell>
                 </TableRow>

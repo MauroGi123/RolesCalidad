@@ -10,5 +10,6 @@ export type GameResult = {
   name: string;
   surname: string;
   score: number;
+  time: number;
   timestamp: number;
 };

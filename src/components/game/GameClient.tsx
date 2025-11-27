@@ -42,6 +42,8 @@ export default function GameClient() {
   const [selections, setSelections] = useState<Record<string, string | null>>({});
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [startTime, setStartTime] = useState<number | null>(null);
+  const [endTime, setEndTime] = useState<number | null>(null);
 
   const form = useForm<UserInfo>({
     resolver: zodResolver(formSchema),
@@ -81,6 +83,8 @@ export default function GameClient() {
     setScore(0);
     setSelections({});
     setSelectedRole(null);
+    setStartTime(Date.now());
+    setEndTime(null);
     setGameState("playing");
   };
 
@@ -157,13 +161,16 @@ export default function GameClient() {
       setSelectedRole(null);
       setGameState("playing");
     } else {
+      const finalTime = Date.now();
+      setEndTime(finalTime);
       // Game over, save result
-      if (user) {
+      if (user && startTime) {
         const savedResults: GameResult[] = JSON.parse(localStorage.getItem("gameResults") || "[]");
         const newResult: GameResult = {
           name: user.name,
           surname: user.surname,
           score: score, // This will be the final score
+          time: Math.round((finalTime - startTime) / 1000), // duration in seconds
           timestamp: Date.now(),
         };
         savedResults.push(newResult);
@@ -183,7 +190,7 @@ export default function GameClient() {
         <Card className="w-full max-w-md shadow-lg">
           <CardHeader>
             <CardTitle className="font-headline text-2xl">Identifícate para jugar</CardTitle>
-            <CardDescription>Por favor, ingresa tu nombre y apellido.</CardDescription>
+            <CardDescription>Por favor, ingresa tu nombre y apellido. Se medirá tu tiempo.</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
@@ -324,6 +331,8 @@ export default function GameClient() {
     else if (performance >= 40) feedback = "¡Buen intento! Sigue aprendiendo.";
     else feedback = "Hay que repasar un poco más, ¡pero no te rindas!";
 
+    const gameDuration = startTime && endTime ? Math.round((endTime - startTime) / 1000) : 0;
+
     return (
         <div className="flex justify-center items-center h-full">
             <Card className="w-full max-w-md text-center shadow-2xl p-6">
@@ -336,6 +345,10 @@ export default function GameClient() {
                     <div className="bg-primary/10 p-4 rounded-lg">
                         <p className="text-lg">Tu puntaje final es:</p>
                         <p className="text-5xl font-bold text-primary">{score} <span className="text-2xl text-muted-foreground">/ {maxScore}</span></p>
+                    </div>
+                     <div className="bg-secondary/10 p-4 rounded-lg">
+                        <p className="text-lg">Tu tiempo fue:</p>
+                        <p className="text-3xl font-bold text-secondary-foreground">{gameDuration} segundos</p>
                     </div>
                     <Button onClick={() => {
                         form.reset();
