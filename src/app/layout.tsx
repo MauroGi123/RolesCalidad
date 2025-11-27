@@ -17,6 +17,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <head>
+        <script src="https://www.google.com/recaptcha/api.js?render=6Ld-iYUpAAAAAHiEtA5r0mO0_9fD-mE9pD-mE9pD" async defer></script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

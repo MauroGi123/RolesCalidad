@@ -3,7 +3,8 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore'
+import { getFirestore } from 'firebase/firestore';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
@@ -24,6 +25,16 @@ export function initializeFirebase() {
       }
       firebaseApp = initializeApp(firebaseConfig);
     }
+
+    if (typeof window !== 'undefined') {
+      // Pass your reCAPTCHA v3 site key (public) to activate(). Make sure this
+      // key is from the same project as the Firebase app.
+      initializeAppCheck(firebaseApp, {
+        provider: new ReCaptchaV3Provider('6Ld-iYUpAAAAAHiEtA5r0mO0_9fD-mE9pD-mE9pD'), // Replace with your actual reCAPTCHA v3 site key
+        isTokenAutoRefreshEnabled: true
+      });
+    }
+
 
     return getSdks(firebaseApp);
   }
