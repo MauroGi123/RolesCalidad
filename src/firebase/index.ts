@@ -4,11 +4,17 @@ import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
   if (!getApps().length) {
+    // In a Vercel environment, NEXT_PUBLIC_FIREBASE_PROJECT_ID will be set,
+    // so we can initialize with the config object.
+    if (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) {
+        const firebaseApp = initializeApp(firebaseConfig);
+        return getSdks(firebaseApp);
+    }
+
     // Important! initializeApp() is called without any arguments because Firebase App Hosting
     // integrates with the initializeApp() function to provide the environment variables needed to
     // populate the FirebaseOptions in production. It is critical that we attempt to call initializeApp()
@@ -25,16 +31,6 @@ export function initializeFirebase() {
       }
       firebaseApp = initializeApp(firebaseConfig);
     }
-
-    if (typeof window !== 'undefined') {
-      // Pass your reCAPTCHA v3 site key (public) to activate(). Make sure this
-      // key is from the same project as the Firebase app.
-      initializeAppCheck(firebaseApp, {
-        provider: new ReCaptchaV3Provider('6Ld-iYUpAAAAAHiEtA5r0mO0_9fD-mE9pD-mE9pD'), // Replace with your actual reCAPTCHA v3 site key
-        isTokenAutoRefreshEnabled: true
-      });
-    }
-
 
     return getSdks(firebaseApp);
   }

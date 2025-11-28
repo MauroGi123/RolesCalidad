@@ -1,8 +1,12 @@
+// This file is intended to be used in a CI/CD environment
+// and NOT for local development. For local development, use
+// .env.local to set the environment variables.
 export const firebaseConfig = {
-  "projectId": "studio-9193891935-5d375",
-  "appId": "1:899127429312:web:d44ff7c2667e7afd36c525",
-  "apiKey": "AIzaSyA6pqchO-cejDRhaaBZcFfEI882YLNlchk",
-  "authDomain": "studio-9193891935-5d375.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "899127429312"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
