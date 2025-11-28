@@ -13,6 +13,20 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { CheckCircle, XCircle, Trophy, PartyPopper, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  useAuth,
+  useFirestore,
+  useUser,
+  initiateAnonymousSignIn,
+  addDocumentNonBlocking,
+} from "@/firebase";
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  Timestamp,
+} from "firebase/firestore";
 
 // Helper to shuffle array
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -27,25 +41,27 @@ const formSchema = z.object({
 
 type UserInfo = z.infer<typeof formSchema>;
 
-type GameState = "userInfo" | "playing" | "round-over" | "game-over";
+type GameState = "authenticating" | "userInfo" | "playing" | "round-over" | "game-over";
 
 const ROUNDS = 3;
 const ROLES_PER_ROUND = 3;
 const TOTAL_ROLES_IN_GAME = ROUNDS * ROLES_PER_ROUND;
 
 export default function GameClient() {
-  const [gameState, setGameState] = useState<GameState>("userInfo");
+  const [gameState, setGameState] = useState<GameState>("authenticating");
   const [user, setUser] = useState<UserInfo | null>(null);
   const [gameRoles, setGameRoles] = useState<Role[]>([]);
   const [currentRound, setCurrentRound] = useState(0);
   const [score, setScore] = useState(0);
   const [selections, setSelections] = useState<Record<string, string | null>>({});
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [endTime, setEndTime] = useState<number | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
 
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const { user: authUser, isUserLoading } = useUser();
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const form = useForm<UserInfo>({
@@ -59,7 +75,15 @@ export default function GameClient() {
   const contributionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
-    setIsMounted(true);
+    if (!isUserLoading && !authUser) {
+      initiateAnonymousSignIn(auth);
+    }
+    if (!isUserLoading && authUser) {
+      setGameState("userInfo");
+    }
+  }, [authUser, isUserLoading, auth]);
+
+  useEffect(() => {
     const handleResize = () => {
         setScore(s => s); // Force re-render to redraw lines
     };
@@ -84,14 +108,18 @@ export default function GameClient() {
     };
   }, [gameState, startTime]);
 
-  const startNewGame = (userData: UserInfo) => {
+  const startNewGame = async (userData: UserInfo) => {
+    if (!firestore) return;
     // Check if user already played
-    const savedResults: GameResult[] = JSON.parse(localStorage.getItem("gameResults") || "[]");
-    const hasPlayed = savedResults.some(
-      (r) => r.name.toLowerCase() === userData.name.toLowerCase() && r.surname.toLowerCase() === userData.surname.toLowerCase()
+    const resultsRef = collection(firestore, "gameResults");
+    const q = query(
+      resultsRef,
+      where("name", "==", userData.name.toLowerCase()),
+      where("surname", "==", userData.surname.toLowerCase())
     );
 
-    if (hasPlayed) {
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
       alert("Ya has participado en el juego. ¡Gracias!");
       form.reset();
       return;
@@ -176,7 +204,6 @@ export default function GameClient() {
     };
   }, []);
 
-
   const nextRound = () => {
     if (currentRound < ROUNDS - 1) {
       setCurrentRound(prev => prev + 1);
@@ -187,23 +214,22 @@ export default function GameClient() {
       setGameState("playing");
     } else {
       // Game over, save result
-      if (user && startTime && endTime) {
-        const savedResults: GameResult[] = JSON.parse(localStorage.getItem("gameResults") || "[]");
-        const newResult: GameResult = {
-          name: user.name,
-          surname: user.surname,
+      if (user && startTime && endTime && firestore) {
+        const resultsRef = collection(firestore, "gameResults");
+        const newResult: Omit<GameResult, 'id'> = {
+          name: user.name.toLowerCase(),
+          surname: user.surname.toLowerCase(),
           score: score, // This will be the final score
           time: Math.round((endTime - startTime) / 1000), // duration in seconds
-          timestamp: Date.now(),
+          timestamp: Timestamp.now().toMillis(),
         };
-        savedResults.push(newResult);
-        localStorage.setItem("gameResults", JSON.stringify(savedResults));
+        addDocumentNonBlocking(resultsRef, newResult);
       }
       setGameState("game-over");
     }
   };
 
-  if (!isMounted) {
+  if (gameState === "authenticating" || isUserLoading) {
     return <div className="flex justify-center items-center h-full"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>;
   }
 
