@@ -9,17 +9,8 @@ service cloud.firestore {
     match /gameResults/{resultId} {
       allow read: if true; // Publicly readable for the leaderboard
       allow create: if isSignedIn(); // Any signed-in user can create a result
-      allow update, delete: if false; // Results are immutable
-    }
-
-    // Admin-only access to delete results
-    match /gameResults/{resultId} {
-      allow delete: if get(/databases/$(database)/documents/admins/$(request.auth.uid)).exists == true;
-    }
-
-    // You might want a collection to manage who is an admin
-    match /admins/{userId} {
-      allow read, write: if false; // Should only be managed from the server or Firebase Console
+      allow update: if false; // Results are immutable
+      allow delete: if isSignedIn(); // Allow any signed-in user to delete, for admin purposes
     }
   }
 }
